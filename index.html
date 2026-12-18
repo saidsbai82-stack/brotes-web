@@ -38,6 +38,7 @@ main{max-width:720px;margin:0 auto;padding:8px 14px}
 .sent{display:flex;align-items:center;gap:14px;width:100%;border:0;font:inherit;font-size:1.4rem;color:var(--ink)}
 .sent b{font-size:2rem}
 .err{padding:20px;text-align:center;color:#c0392b}
+nav{overflow-x:auto;justify-content:flex-start}nav button{flex:none;padding:10px 14px}.tile{font-size:1.6rem}.opt{display:block;width:100%;margin:8px 0}.fb{min-height:1.5em}
 </style>
 </head>
 <body>
@@ -49,22 +50,23 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/"/g,'&quot;');
 const strip=t=>t.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
 const TABS={letters:'الحروف',stories:'القصص',sentences:'الجمل'};
+const ROUTES={letters:()=>lettersGrid(),stories:()=>storyList(),sentences:()=>sentenceList()};
 let L=[],S=[],T=[],M={},tab='letters',audio;
 
-function tts(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar';u.rate=.8;speechSynthesis.speak(u)}
-function say(t){
+function tts(t,l){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l||'ar';u.rate=.8;speechSynthesis.speak(u)}
+function say(t,l){
   if(audio)audio.pause();
   speechSynthesis.cancel();
   const f=M[t];
-  if(!f)return tts(t);
+  if(!f)return tts(t,l);
   audio=new Audio('content/sounds/'+f);
-  audio.onerror=()=>tts(t);
-  audio.play().catch(()=>tts(t));
+  audio.onerror=()=>tts(t,l);
+  audio.play().catch(()=>tts(t,l));
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say,b.dataset.lang)});
 
 function nav(){$('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('')}
-function go(k){tab=k;nav();({letters:lettersGrid,stories:storyList,sentences:sentenceList})[k]()}
+function go(k){tab=k;nav();ROUTES[k]()}
 
 function lettersGrid(){
   app.innerHTML=`<div class="grid">${L.map((l,i)=>`<button class="tile" onclick="letter(${i})">${l.char}</button>`).join('')}</div>`;
@@ -109,5 +111,6 @@ Promise.all([...['letters','stories','sentences'].map(n=>fetch(`content/${n}.jso
  .catch(()=>{app.innerHTML='<div class="err">تعذّر تحميل المحتوى. افتح الصفحة عبر خادم ويب (مثل GitHub Pages) وليس بالنقر المزدوج على الملف.</div>'});
 nav();
 </script>
+<script src="modules.js"></script>
 </body>
 </html>
