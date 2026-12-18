@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>براعم – BROTES</title>
+<style>
+:root{--bg:#fff8ec;--card:#fff;--ink:#2b2b3a;--pri:#16a085;--acc:#ff9f43;--soft:#e8f6f3}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1f2b;--card:#2a2d3d;--ink:#f3f1ea;--soft:#26413c}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:32px}
+header{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 16px 6px;font-size:1.5rem;font-weight:800;color:var(--pri)}
+header img{width:44px;height:44px;object-fit:contain}
+nav{display:flex;gap:8px;justify-content:center;padding:8px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;max-width:140px;padding:10px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;box-shadow:0 2px 6px #0002}
+nav button.on{background:var(--pri);color:#fff}
+main{max-width:720px;margin:0 auto;padding:8px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px}
+.tile{aspect-ratio:1;border:0;border-radius:18px;background:var(--card);color:var(--pri);font-size:2.2rem;font-weight:800;box-shadow:0 2px 6px #0002}
+.card{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 3px 10px #0002;margin-bottom:14px}
+.c{text-align:center}
+.big{font-size:7rem;line-height:1.3;color:var(--pri);font-weight:800}
+.pill{border:0;border-radius:999px;padding:10px 18px;background:var(--acc);color:#fff;font:inherit;font-weight:700;margin:4px}
+.pill:disabled{opacity:.4}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.word{border:0;border-radius:18px;background:var(--soft);color:var(--ink);padding:10px;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:1.2rem}
+.word img{width:100%;max-height:110px;object-fit:contain}
+.word span{font-size:3rem}
+.scard{display:flex;gap:12px;align-items:center;width:100%;text-align:start;border:0;font:inherit;color:var(--ink)}
+.scard img{width:84px;height:84px;object-fit:cover;border-radius:14px}
+.scard p{margin:2px 0;font-size:.9rem;opacity:.8}
+.frame{width:100%;max-height:60vh;object-fit:contain;border-radius:16px;cursor:pointer}
+.dots{display:flex;gap:6px;justify-content:center;margin:8px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#9996}
+.dots i.on{background:var(--acc)}
+.txt{font-size:1.6rem;line-height:2;margin:6px 0}
+.sent{display:flex;align-items:center;gap:14px;width:100%;border:0;font:inherit;font-size:1.4rem;color:var(--ink)}
+.sent b{font-size:2rem}
+.err{padding:20px;text-align:center;color:#c0392b}
+</style>
+</head>
+<body>
+<header><img src="content/characters/yamin-head.webp" alt=""><span>براعم</span><img src="content/characters/salma-head.webp" alt=""></header>
+<nav id="nav"></nav>
+<main id="app">جارٍ التحميل…</main>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/"/g,'&quot;');
+const strip=t=>t.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+const TABS={letters:'الحروف',stories:'القصص',sentences:'الجمل'};
+let L=[],S=[],T=[],M={},tab='letters',audio;
+
+function tts(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar';u.rate=.8;speechSynthesis.speak(u)}
+function say(t){
+  if(audio)audio.pause();
+  speechSynthesis.cancel();
+  const f=M[t];
+  if(!f)return tts(t);
+  audio=new Audio('content/sounds/'+f);
+  audio.onerror=()=>tts(t);
+  audio.play().catch(()=>tts(t));
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
+
+function nav(){$('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('')}
+function go(k){tab=k;nav();({letters:lettersGrid,stories:storyList,sentences:sentenceList})[k]()}
+
+function lettersGrid(){
+  app.innerHTML=`<div class="grid">${L.map((l,i)=>`<button class="tile" onclick="letter(${i})">${l.char}</button>`).join('')}</div>`;
+}
+function letter(i){
+  const l=L[i];
+  app.innerHTML=`<div class="card c"><div class="big">${l.char}</div><h2>${l.name}</h2>
+    <button class="pill" data-say="${esc(l.name)}">🔊 الاسم</button>
+    <button class="pill" data-say="${esc(l.sound)}">🔊 الصوت ${l.sound}</button></div>
+    <div class="words">${l.words.map(w=>`<button class="word" data-say="${esc(w.word)}">
+      <img src="content/pictures/words/${strip(w.word)}.webp" alt="" onerror="this.outerHTML='<span>${w.emoji}</span>'"><b>${w.word}</b></button>`).join('')}</div>
+    <div class="row"><button class="pill" ${i?'':'disabled'} onclick="letter(${i-1})">▶ السابق</button>
+    <button class="pill" onclick="go('letters')">☰ الحروف</button>
+    <button class="pill" ${i<L.length-1?'':'disabled'} onclick="letter(${i+1})">التالي ◀</button></div>`;
+  say(l.name);
+}
+
+function storyList(){
+  app.innerHTML=S.map((s,i)=>`<div class="card"><button class="scard" onclick="story(${i})">
+    <img src="content/${s.coverImage}" alt=""><div><h3>${s.cover} ${s.title}</h3><p>${s.description}</p><p>${s.age}</p></div></button></div>`).join('');
+}
+function story(i,p=0,f=0){
+  const s=S[i],g=s.pages[p],n=g.frames.length,last=p==s.pages.length-1;
+  f%=n;
+  app.innerHTML=`<div class="card c"><h3>${s.title}</h3>
+    <img class="frame" src="content/${g.frames[f]}" alt="${g.scene}">
+    <div class="dots">${g.frames.map((_,k)=>`<i class="${k==f?'on':''}"></i>`).join('')}</div>
+    <p class="txt">${g.text}</p><button class="pill" data-say="${esc(g.text)}">🔊 اقرأ لي</button></div>
+    <div class="row"><button class="pill" ${p?'':'disabled'} onclick="story(${i},${p-1})">▶ السابق</button>
+    <span>${p+1} / ${s.pages.length}</span>
+    <button class="pill" onclick="${last?"go('stories')":`story(${i},${p+1})`}">${last?'✓ النهاية':'التالي ◀'}</button></div>`;
+  $('.frame').onclick=()=>story(i,p,f+1);
+}
+
+function sentenceList(){
+  app.innerHTML=T.map(t=>`<div class="card"><button class="sent" data-say="${esc(t.text)}"><b>${t.emoji}</b><span>${t.text}</span></button></div>`).join('');
+}
+
+Promise.all([...['letters','stories','sentences'].map(n=>fetch(`content/${n}.json`).then(r=>r.json())),
+  fetch('content/sounds/manifest.json').then(r=>r.json()).catch(()=>({}))])
+ .then(([a,b,c,m])=>{L=a;S=b;T=c;M=m;go('letters')})
+ .catch(()=>{app.innerHTML='<div class="err">تعذّر تحميل المحتوى. افتح الصفحة عبر خادم ويب (مثل GitHub Pages) وليس بالنقر المزدوج على الملف.</div>'});
+nav();
+</script>
+</body>
+</html>
